@@ -1,0 +1,88 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><title>pookies</title>
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--line:#f6c9d6;--soft:#fdeaf0;--ink:#5c3a46;--a:#d6698a}
+body.blue{--line:#cfe0f7;--soft:#edf4fd;--ink:#34496b;--a:#6c97d1}
+*{box-sizing:border-box}
+body{margin:0;font:500 15px/1.5 Quicksand,sans-serif;color:var(--ink);background-color:#fffafb;padding:calc(env(safe-area-inset-top) + 8px) 18px 100px;
+background-image:linear-gradient(90deg,rgba(244,160,185,.13) 50%,transparent 0),linear-gradient(rgba(244,160,185,.13) 50%,transparent 0);background-size:22px 22px}
+body.blue{background-color:#fbfdff;background-image:linear-gradient(90deg,rgba(130,170,230,.11) 50%,transparent 0),linear-gradient(rgba(130,170,230,.11) 50%,transparent 0)}
+header,main{max-width:430px;margin:auto}header{text-align:center;margin-bottom:22px}
+header svg{width:54px;display:block;margin:auto}
+h1{font:400 58px/1 "Pinyon Script",cursive;color:var(--a);margin:0}
+section{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:18px;box-shadow:0 0 0 5px #fff,0 0 0 6px var(--line)}
+h2{font:400 30px/1.1 "Pinyon Script",cursive;color:var(--a);text-align:center;margin:0 0 12px}
+input,textarea,button{font:inherit;color:inherit}
+input:not([type=checkbox]),textarea{width:100%;border:0;border-radius:12px;background:var(--soft);padding:11px 14px;margin-bottom:10px}
+textarea{min-height:84px;resize:vertical}
+button{border:0;border-radius:99px;background:var(--a);color:#fff;font-weight:700;padding:9px 18px}
+section>button{display:block;margin:4px auto 0}
+.row{display:flex;gap:8px}.row input{margin:0!important}
+label{display:flex;gap:10px;align-items:center;padding:9px 2px;border-bottom:1px dashed var(--line)}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--a);flex:none}
+input:checked+span{text-decoration:line-through;opacity:.55}
+.link{background:none;color:var(--a);text-decoration:underline}
+img{max-width:100%;border-radius:12px}p{text-align:center}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);justify-items:center;gap:4px}
+.cal small{opacity:.6}
+.cal button{width:34px;height:34px;padding:0;background:none;color:var(--ink);font-weight:500}
+.cal .today{box-shadow:inset 0 0 0 2px var(--a)}.cal .on{background:var(--a);color:#fff}
+nav{position:fixed;left:0;right:0;bottom:0;max-width:466px;margin:auto;display:flex;background:#fff;border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+nav button{flex:1;background:none;color:var(--ink);padding:8px 0;font-size:13px}
+nav button.sel{background:var(--soft);color:var(--a)}
+</style></head><body>
+<header><svg viewBox="0 0 60 44" aria-hidden="true" style="fill:var(--line);stroke:var(--a);stroke-width:1.3;stroke-linejoin:round"><path d="M27 17C16 3 3 3 5 15s14 11 22 4ZM33 17C44 3 57 3 55 15s-14 11-22 4ZM27 21 16 41l7-3 4 5 5-21ZM33 21l11 20-7-3-4 5-5-21Z"/><circle cx="30" cy="18" r="4.5"/></svg><h1>pookies</h1></header><main id="m"></main>
+<nav><button data-t="home" onclick="go('home')">Home</button><button data-t="cal" onclick="go('cal')">Calendars</button><button data-t="night" onclick="go('night')">Check-in</button><button data-t="past" onclick="go('past')">Memories</button></nav>
+<script>
+let S={me:'',notes:{},todos:{},trackers:[],days:{}},tab='home';
+try{S=JSON.parse(localStorage.pookies)||S}catch(e){}
+const $=id=>document.getElementById(id);
+const key=(d=new Date())=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function save(){try{localStorage.pookies=JSON.stringify(S)}catch(e){alert('Storage is full, so this was not saved.')}}
+const play=n=>new Audio('sounds/'+n+'.mp3').play().catch(()=>{});
+const list=()=>S.todos[key()]||=[];
+const day=()=>S.days[key()]||={};
+const partner=()=>S.me=='Aadi'?'Shreya':'Aadi';
+function go(t){tab=t;draw()}
+function who(n){S.me=n;save();draw()}
+function addNote(){const v=$('note').value.trim();if(!v)return;(S.notes[key()]||=[]).push(v);save();draw();share('💌 '+v)}
+function addTodo(){const v=$('todo').value.trim();if(!v)return;list().push({t:v});save();draw()}
+function tick(i){const l=list();l[i].d=!l[i].d;save();draw();if(l.every(x=>x.d))play('all-done');else if(l[i].d)play('one-done')}
+function addTracker(){const n=$('tn').value.trim();if(!n)return;S.trackers.push({n,q:$('tq').value.trim()||n+' today?',on:{}});save();draw()}
+function mark(i,d,v){const o=S.trackers[i].on;(v??!o[d])?o[d]=1:delete o[d];save();draw()}
+function photo(f){const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,480/im.width);c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);day().pic=c.toDataURL('image/jpeg',.7);save();draw()};im.src=URL.createObjectURL(f)}
+async function share(text,pic){const data={text};
+ if(pic)data.files=[new File([await(await fetch(pic)).blob()],'selfie.jpg',{type:'image/jpeg'})];
+ if(navigator.share)navigator.share(data).catch(()=>{});else alert(text)}
+function send(){const d=day();d.hi=$('hi').value;save();
+ share(`${S.me}'s day\nDone: ${list().filter(x=>x.d).map(x=>x.t).join(', ')||'nothing yet'}\nHighlight: ${d.hi||'-'}\n`+S.trackers.map(t=>`${t.q} ${t.on[key()]?'yes':'no'}`).join('\n'),d.pic)}
+const box=(h,b)=>`<section><h2>${h}</h2>${b}</section>`;
+const todos=()=>list().map((x,i)=>`<label><input type="checkbox" ${x.d?'checked':''} onchange="tick(${i})"><span>${esc(x.t)}</span></label>`).join('')||'<p>Add your first thing for today.</p>';
+function cals(){const now=new Date(),y=now.getFullYear(),mo=now.getMonth();return S.trackers.map((t,i)=>{let g=['S','M','T','W','T','F','S'].map(x=>`<small>${x}</small>`).join('')+'<i></i>'.repeat(new Date(y,mo,1).getDay());
+ for(let n=1;n<=new Date(y,mo+1,0).getDate();n++){const k=key(new Date(y,mo,n));g+=`<button class="${t.on[k]?'on':''} ${k==key()?'today':''}" onclick="mark(${i},'${k}')">${n}</button>`}
+ return box(`${esc(t.n)} in ${now.toLocaleString('en',{month:'long'})}`,`<div class="cal">${g}</div>`)}).join('')}
+function draw(){
+ document.querySelectorAll('nav button').forEach(b=>b.className=b.dataset.t==tab?'sel':'');
+ document.body.className=S.me=='Aadi'?'blue':'';
+ if(!S.me){$('m').innerHTML=box('Whose phone is this?',`<button onclick="who('Shreya')">Shreya</button> <button onclick="who('Aadi')">Aadi</button>`);return}
+ let h='';
+ if(tab=='home')h=box(`Note for ${partner()}`,`<p>${(S.notes[key()]||[]).map(esc).join('<br>')}</p><textarea id="note" placeholder="Today I want to tell you…"></textarea><button onclick="addNote()">Save and send</button>`)
+  +box('To do today',todos()+`<div class="row" style="margin-top:12px"><input id="todo" placeholder="Drink water, one LeetCode…"><button onclick="addTodo()">Add</button></div><button class="link" onclick="Notification?.requestPermission()">Turn on reminders</button>`)
+  +(cals()||box('Calendars',`<button onclick="go('cal')">Make your first calendar</button>`));
+ if(tab=='cal'){
+  h=cals()+box('New calendar',`<input id="tn" placeholder="Name, e.g. Headache"><input id="tq" placeholder="Question, e.g. Did u have a headache today?"><button onclick="addTracker()">Create</button>`)}
+ if(tab=='night'){const d=day();
+  h=box(`Hey ${S.me}, how was today?`,todos()+S.trackers.map((t,i)=>`<label><input type="checkbox" ${t.on[key()]?'checked':''} onchange="mark(${i},'${key()}',this.checked)"> ${esc(t.q)}</label>`).join('')
+  +`<textarea id="hi" placeholder="Highlight of your day" oninput="day().hi=this.value;save()">${esc(d.hi)}</textarea><label>Selfie of the day <input type="file" accept="image/*" capture="user" onchange="photo(this.files[0])"></label>${d.pic?`<img src="${d.pic}" alt="Today's selfie">`:''}<button onclick="send()">Send to ${partner()}</button>`)}
+ if(tab=='past'){const ks=[...new Set([...Object.keys(S.notes),...Object.keys(S.days)])].sort().reverse();
+  h=ks.map(k=>{const d=S.days[k]||{};return box(k,`<p>${(S.notes[k]||[]).map(esc).join('<br>')}</p><p>${esc(d.hi)}</p>${d.pic?`<img src="${d.pic}" alt="Selfie">`:''}`)}).join('')||box('Memories','<p>Your notes, highlights and selfies will collect here.</p>')}
+ $('m').innerHTML=h}
+async function notify(body){if(window.Notification?.permission!='granted')return;const r=await navigator.serviceWorker?.ready;r?.showNotification('pookies',{body})}
+function remind(){setTimeout(()=>{const l=list().filter(x=>!x.d);if(l.length)notify(`${S.me}, don't forget: ${l[Math.random()*l.length|0].t}`);remind()},(30+Math.random()*60)*6e4)}
+setInterval(()=>{if(new Date().getHours()>=21&&S.me&&!day().asked){day().asked=1;save();notify(`Hey ${S.me}, time for your check-in`)}},6e4);
+navigator.serviceWorker?.register('sw.js');draw();remind();
+</script></body></html>
