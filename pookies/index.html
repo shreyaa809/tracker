@@ -85,4 +85,6 @@ async function notify(body){if(window.Notification?.permission!='granted')return
 function remind(){setTimeout(()=>{const l=list().filter(x=>!x.d);if(l.length)notify(`${S.me}, don't forget: ${l[Math.random()*l.length|0].t}`);remind()},(30+Math.random()*60)*6e4)}
 setInterval(()=>{if(new Date().getHours()>=21&&S.me&&!day().asked){day().asked=1;save();notify(`Hey ${S.me}, time for your check-in`)}},6e4);
 navigator.serviceWorker?.register('sw.js');draw();remind();
-</script></body></html>
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="sync.js"></script></body></html>
